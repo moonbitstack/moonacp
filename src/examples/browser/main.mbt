@@ -82,6 +82,7 @@ fn answer_of(asking : Json, updates : Array[Json], result : Json) -> String {
 ///|
 /// The conversation the settings describe: the prompt an editor sends, the updates an agent streams
 /// back, and the result the turn ends with.
+#export_name("preview")
 pub fn preview(settings : String) -> String {
   let asked = @moonjson.loads(settings, @moonjson.strict) catch {
     _ => Json::empty_object()

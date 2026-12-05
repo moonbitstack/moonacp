@@ -1,6 +1,6 @@
 name = "moonbitstack/moonacp"
 
-version = "0.2.2"
+version = "0.2.3"
 
 readme = "README.md"
 
@@ -53,13 +53,13 @@ description = "The Agent Client Protocol for MoonBit: editors talking to agents,
 source = "src"
 
 import {
-  "moonbitlang/async@0.22.5",
-  "moonbitstack/moonjrpc@0.2.1",
-  "moonbitstack/moonasgi@0.11.3",
-  "moonbitstack/moonfetch@0.2.1",
-  "moonbitstack/moonjson@0.5.1",
-  "moonbitstack/moonhttp@0.16.1",
-  "moonbitstack/moonnet@0.2.2",
-  "moonbitstack/moonseed@0.2.1",
-  "moonbitstack/moontel@0.2.3",
+  "moonbitlang/async@0.22.11",
+  "moonbitstack/moonjrpc@0.2.2",
+  "moonbitstack/moonasgi@0.11.4",
+  "moonbitstack/moonfetch@0.2.2",
+  "moonbitstack/moonjson@0.5.2",
+  "moonbitstack/moonhttp@0.16.2",
+  "moonbitstack/moonnet@0.2.3",
+  "moonbitstack/moonseed@0.2.2",
+  "moonbitstack/moontel@0.2.4",
 }
