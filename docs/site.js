@@ -1,3 +1,4 @@
+try { if (performance.getEntriesByType?.("navigation")?.[0]?.type === "reload") sessionStorage.removeItem("moonacp-theme"); } catch {}
 // What both pages do: choose a theme, resize the columns, and — where the page has them — read the
 // sample panel and follow the outline. One file, so the two pages cannot drift apart.
 
@@ -15,7 +16,7 @@
 
   const chosenTheme = () => {
     try {
-      const saved = localStorage.getItem(THEME_KEY);
+      const saved = sessionStorage.getItem(THEME_KEY);
       return saved === "light" || saved === "dark" ? saved : null;
     } catch (error) {
       return null;
@@ -44,7 +45,7 @@
     // A double click hands the decision back to the system, and says nothing about it.
     toggle.addEventListener("dblclick", () => {
       try {
-        localStorage.removeItem(THEME_KEY);
+        sessionStorage.removeItem(THEME_KEY);
       } catch (error) {
         // Nothing to forget.
       }
@@ -55,7 +56,7 @@
       const next = shownTheme() === "dark" ? "light" : "dark";
       root.dataset.theme = next;
       try {
-        localStorage.setItem(THEME_KEY, next);
+        sessionStorage.setItem(THEME_KEY, next);
       } catch (error) {
         // Not remembered, but this page still switches.
       }
