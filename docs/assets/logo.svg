@@ -1,1 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 1044 1044"><title>moonacp</title><defs><linearGradient id="acp-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14a394"/><stop offset="1" stop-color="#0b5d55"/></linearGradient></defs><path d="M709.6 210l0.4-0.2h0.2L512 96 313.9 209.8h-0.2l0.7 0.3L151.5 304v416L512 928l360.5-208V304l-162.9-94zM482.7 843.6L339.6 761V621.4L210 547.8V372.9l272.7 157.3v313.4zM238.2 321.5l134.7-77.8 138.9 79.7 139.1-79.9 135.2 78-273.9 158-274-158zM814 548.3l-128.8 73.1v139.1l-143.9 83V530.4L814 373.1v175.2z" fill="url(#acp-g)"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>moonacp</title>
+  <defs>
+    <linearGradient id="acp-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14a394"/>
+      <stop offset="1" stop-color="#0b5d55"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#acp-g)"/>
+  <g fill="none" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 24h18a7 7 0 0 1 0 14H23"/>
+    <path d="M49 40H31a7 7 0 0 1 0-14h10"/>
+  </g>
+  <circle cx="15" cy="24" r="3.6" fill="#ffffff"/>
+  <circle cx="49" cy="40" r="3.6" fill="#ffffff"/>
+</svg>
