@@ -28,30 +28,11 @@ fn event_end(buffer : Bytes) -> (Int32, Int32)? {
 /// The text one event carries: its `data` lines joined with newlines, or `None` for an event with
 /// no data — the keepalive a server sends as a comment.
 fn event_text(frame : BytesView) -> String? {
-  let text = @utf8.decode_lossy(frame)
-  let out = StringBuilder()
-  let mut found = false
-  for line in text.split("\n") {
-    let line = match line.strip_suffix("\r") {
-      Some(rest) => rest
-      None => line
+  let events = @sse.decode(@utf8.decode_lossy(frame) + "\n\n")
+  for ev in events {
+    if ev.comment is None || ev.data != "" {
+      return Some(ev.data)
     }
-    guard line.has_prefix("data:") else { continue }
-    let rest = line.exact_view(start=5)
-    // One space after the colon is part of the field's syntax, not of its value.
-    let value = match rest.strip_prefix(" ") {
-      Some(value) => value
-      None => rest
-    }
-    if found {
-      out.write_string("\n")
-    }
-    out.write_string(value.to_owned())
-    found = true
   }
-  if found {
-    Some(out.to_string())
-  } else {
-    None
-  }
+  None
 }

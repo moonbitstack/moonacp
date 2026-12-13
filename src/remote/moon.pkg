@@ -16,5 +16,6 @@ import {
   "moonbitstack/moonfetch",
   "moonbitstack/moonjson",
   "moonbitstack/moonhttp/method",
+  "moonbitstack/moonhttp/sse",
   "moonbitstack/moonjrpc/peer",
 }
