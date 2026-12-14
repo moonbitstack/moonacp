@@ -1,0 +1,2 @@
+// Formal verification laws for moonacp.
+proof_enabled = true
