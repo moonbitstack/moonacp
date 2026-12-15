@@ -1,0 +1,41 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonacp/collab"
+
+import {
+  "moonbitstack/mooncrdt/spec",
+  "moonbitstack/mooncrdt/text",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct CollabBuffer {
+  uri : String
+  text : @text.YataText
+}
+pub fn CollabBuffer::apply_delta(Self, Array[@text.YataItem]) -> Unit
+pub fn CollabBuffer::content(Self) -> String
+pub fn CollabBuffer::delete(Self, Int32, Int32) -> Unit
+pub fn CollabBuffer::delta_since(Self, @spec.VersionVector) -> Array[@text.YataItem]
+pub fn CollabBuffer::insert(Self, Int32, String) -> Unit
+pub fn CollabBuffer::merge(Self, Self) -> Unit
+pub fn CollabBuffer::new(String, String, initial? : String) -> Self
+pub fn CollabBuffer::state_vector(Self) -> @spec.VersionVector
+pub fn CollabBuffer::uri(Self) -> String
+
+pub struct CollabSession {
+  replica : String
+  buffers : Map[String, CollabBuffer]
+}
+pub fn CollabSession::get(Self, String) -> CollabBuffer?
+pub fn CollabSession::new(String) -> Self
+pub fn CollabSession::open(Self, String, initial? : String) -> CollabBuffer
+pub fn CollabSession::sync_from(Self, Self, String) -> Int32
+pub fn CollabSession::sync_pair(Self, Self, String) -> (Int32, Int32)
+pub fn CollabSession::uris(Self) -> Array[String]
+
+// Type aliases
+
+// Traits
