@@ -1,6 +1,6 @@
 name = "moonbitstack/moonacp"
 
-version = "0.2.7"
+version = "0.2.8"
 
 readme = "README.md"
 
@@ -54,13 +54,13 @@ source = "src"
 
 import {
   "moonbitlang/async@0.22.11",
-  "moonbitstack/moonjrpc@0.2.2",
-  "moonbitstack/moonasgi@0.13.4",
-  "moonbitstack/moonfetch@0.3.0",
+  "moonbitstack/moonjrpc@0.2.3",
+  "moonbitstack/moonasgi@0.14.1",
+  "moonbitstack/moonfetch@0.3.1",
   "moonbitstack/moonjson@0.5.3",
-  "moonbitstack/moonhttp@0.16.3",
-  "moonbitstack/moonnet@0.4.0",
+  "moonbitstack/moonhttp@0.16.4",
+  "moonbitstack/moonnet@0.4.2",
   "moonbitstack/moonseed@0.2.2",
-  "moonbitstack/moontel@0.3.6",
-  "moonbitstack/mooncrdt@0.0.1",
+  "moonbitstack/moontel@0.3.7",
+  "moonbitstack/mooncrdt@0.1.0",
 }
