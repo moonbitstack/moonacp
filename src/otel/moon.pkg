@@ -9,6 +9,7 @@
 import {
   "moonbitlang/async",
   "moonbitstack/moonacp",
+  "moonbitstack/moontel/meter",
   "moonbitstack/moontel/otlp",
   "moonbitstack/moontel/semconv",
   "moonbitstack/moontel/trace",

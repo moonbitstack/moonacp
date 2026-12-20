@@ -423,19 +423,38 @@ fn exporter(sink : Exports) -> @otlp.MetricsExporter {
 
 ///|
 test "a histogram counts a value in the bucket its bound closes" {
-  let seconds = Seconds::new()
-  seconds.observe(0.005, 1L)
-  seconds.observe(0.006, 2L)
-  seconds.observe(20.0, 3L)
-  assert_eq(seconds.count, 3L)
-  assert_eq(seconds.total, 20.011)
-  assert_eq(seconds.least, 0.005)
-  assert_eq(seconds.most, 20.0)
-  // Fourteen bounds make fifteen buckets: the last one is everything above the last bound.
-  assert_eq(seconds.counts.length(), 15)
-  assert_eq(seconds.counts[0], 1L)
-  assert_eq(seconds.counts[1], 1L)
-  assert_eq(seconds.counts[14], 1L)
+  let sink = @otlp.MetricRecorder::new()
+  let provider = @meter.MeterProvider::new(
+    sink~,
+    now=fn() { 0L },
+    temporality=@otlp.Temporality::Cumulative,
+  )
+  let meter = provider.meter(name="moonbitstack/moonacp/otel")
+  let hist = meter.histogram(
+    "gen_ai.test.duration",
+    unit=seconds_unit,
+    bounds=second_bounds,
+  )
+  hist.record(0.005, at=1L)
+  hist.record(0.006, at=2L)
+  hist.record(20.0, at=3L)
+  let metrics = provider.collect(at=4L)
+  assert_eq(metrics.length(), 1)
+  let point = metrics[0].points[0]
+  match point.point {
+    @otlp.Point::Buckets(counts~, sum~, count~, min~, max~, ..) => {
+      assert_eq(count, 3L)
+      assert_eq(sum, 20.011)
+      assert_eq(min, Some(0.005))
+      assert_eq(max, Some(20.0))
+      // Fourteen bounds make fifteen buckets: the last one is everything above the last bound.
+      assert_eq(counts.length(), 15)
+      assert_eq(counts[0], 1L)
+      assert_eq(counts[1], 1L)
+      assert_eq(counts[14], 1L)
+    }
+    _ => abort("expected histogram bucket point")
+  }
 }
 
 ///|

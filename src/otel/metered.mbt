@@ -14,20 +14,27 @@ let turn_description : String = "How long one turn took, from the prompt to its 
 let tool_description : String = "How long the editor took to answer one request from the agent."
 
 ///|
-/// One metric: an explicit-bucket histogram of seconds, cumulative, under the name the conventions
-/// give it.
-fn histogram(
+/// Creates a cumulative duration histogram backed by `moontel/meter`.
+fn duration_histogram(
+  exporter : @otlp.MetricsExporter,
   name : String,
   description : String,
-  point : @otlp.DataPoint,
-) -> @otlp.Metric {
-  {
+) -> (@meter.MeterProvider, @meter.Histogram) {
+  let provider = @meter.MeterProvider::new(
+    sink=exporter,
+    now~,
+    temporality=@otlp.Temporality::Cumulative,
+  )
+  let meter = provider.meter(name="moonbitstack/moonacp/otel")
+  let hist = meter.histogram(
     name,
-    description,
-    unit: seconds_unit,
-    kind: @otlp.MetricKind::Histogram(temporality=@otlp.Temporality::Cumulative),
-    points: [point],
+    description~,
+    unit=seconds_unit,
+    bounds=second_bounds,
+  ) catch {
+    _ => abort("invalid static GenAI histogram definition")
   }
+  (provider, hist)
 }
 
 // The agent's side: one observation of `gen_ai.invoke_agent.duration` per turn.
@@ -43,9 +50,9 @@ fn histogram(
 /// the world after that turn. A reader keeps the newest one; the counts never reset.
 priv struct Metered {
   inner : &@moonacp.Agent
-  exporter : @otlp.MetricsExporter
+  provider : @meter.MeterProvider
+  turns : @meter.Histogram
   mut agent_name : String
-  turns : Seconds
 }
 
 ///|
@@ -60,19 +67,16 @@ pub fn metered(
   exporter : @otlp.MetricsExporter,
   options~ : Options = options,
 ) -> &@moonacp.Agent {
-  Metered::{
-    inner: agent,
-    exporter,
-    agent_name: options.agent_name,
-    turns: Seconds::new(),
-  }
+  let (provider, turns) = duration_histogram(
+    exporter, @semconv.gen_ai_invoke_agent_duration, turn_description,
+  )
+  Metered::{ inner: agent, provider, turns, agent_name: options.agent_name, }
 }
 
 ///|
 /// Records a turn that ended, either way.
 fn Metered::timed(self : Metered, started : Int64) -> Unit {
   let ended = now()
-  self.turns.observe(seconds_between(started, ended), ended)
   let attributes : Array[(String, @trace.Value)] = [
     (
       @semconv.gen_ai_operation_name,
@@ -82,13 +86,12 @@ fn Metered::timed(self : Metered, started : Int64) -> Unit {
   if self.agent_name != "" {
     attributes.push((@semconv.gen_ai_agent_name, @trace.Str(self.agent_name)))
   }
-  self.exporter.record(
-    histogram(
-      @semconv.gen_ai_invoke_agent_duration,
-      turn_description,
-      self.turns.point(attributes),
-    ),
+  self.turns.record(
+    seconds_between(started, ended),
+    attributes=@meter.Attributes::new(entries=attributes),
+    at=ended,
   )
+  ignore(self.provider.emit(at=ended))
 }
 
 ///|
@@ -180,9 +183,9 @@ impl @moonacp.Agent for Metered with fn cancel(self, id) {
 /// A client that records how long each request took to answer and answers everything else itself.
 priv struct MeteredClient {
   inner : &@moonacp.Client
-  exporter : @otlp.MetricsExporter
+  provider : @meter.MeterProvider
+  tools : @meter.Histogram
   settings : Options
-  tools : Seconds
 }
 
 ///|
@@ -194,12 +197,10 @@ pub fn metered_client(
   exporter : @otlp.MetricsExporter,
   options~ : Options = options,
 ) -> &@moonacp.Client {
-  MeteredClient::{
-    inner: client,
-    exporter,
-    settings: options,
-    tools: Seconds::new(),
-  }
+  let (provider, tools) = duration_histogram(
+    exporter, @semconv.gen_ai_execute_tool_duration, tool_description,
+  )
+  MeteredClient::{ inner: client, provider, tools, settings: options, }
 }
 
 ///|
@@ -210,7 +211,6 @@ fn MeteredClient::timed(
   started : Int64,
 ) -> Unit {
   let ended = now()
-  self.tools.observe(seconds_between(started, ended), ended)
   let attributes : Array[(String, @trace.Value)] = [
     (@semconv.gen_ai_tool_name, @trace.Str(tool)),
   ]
@@ -219,13 +219,12 @@ fn MeteredClient::timed(
       (@semconv.gen_ai_agent_name, @trace.Str(self.settings.agent_name)),
     )
   }
-  self.exporter.record(
-    histogram(
-      @semconv.gen_ai_execute_tool_duration,
-      tool_description,
-      self.tools.point(attributes),
-    ),
+  self.tools.record(
+    seconds_between(started, ended),
+    attributes=@meter.Attributes::new(entries=attributes),
+    at=ended,
   )
+  ignore(self.provider.emit(at=ended))
 }
 
 ///|
