@@ -55,3 +55,29 @@ pub fn jsonrpc_batch_bound(
     count
   }
 }
+
+///|
+pub fn cancel_idempotent_no_revive(
+  finished : Bool,
+  cancelled : Bool,
+) -> Bool where {
+  proof_require: finished || cancelled,
+  proof_ensure: res => !res,
+} {
+  !(finished || cancelled)
+}
+
+///|
+pub fn pending_reverse_rpc_drain_zero(
+  open_calls : Int32,
+  closed : Bool,
+) -> Int32 where {
+  proof_require: open_calls >= 0 && open_calls <= 10000 && closed,
+  proof_ensure: res => res == 0,
+} {
+  if closed {
+    0
+  } else {
+    open_calls
+  }
+}

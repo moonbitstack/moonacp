@@ -2,7 +2,11 @@
 package "moonbitstack/moonacp/laws"
 
 // Values
+pub fn cancel_idempotent_no_revive(Bool, Bool) -> Bool
+
 pub fn jsonrpc_batch_bound(Int32, Int32) -> Int32
+
+pub fn pending_reverse_rpc_drain_zero(Int32, Bool) -> Int32
 
 pub fn permission_deny_overrides_allow(Bool, Bool) -> Bool
 

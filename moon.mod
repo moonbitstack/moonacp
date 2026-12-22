@@ -1,6 +1,6 @@
 name = "moonbitstack/moonacp"
 
-version = "0.2.11"
+version = "0.3.0"
 
 readme = "README.md"
 
@@ -45,7 +45,6 @@ keywords = [
   "telemetry",
   "gen-ai",
   "semantic-conventions",
-  "moonbit",
 ]
 
 description = "The Agent Client Protocol for MoonBit: editors talking to agents, over ASGI or stdio."
