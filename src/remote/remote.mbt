@@ -94,7 +94,7 @@ pub async fn Remote::close(self : Remote) -> Unit {
 ///|
 /// The session a message belongs to, when it names one.
 fn session_of(text : String) -> String? {
-  let parsed = @moonjson.loads(text, @moonjson.strict) catch {
+  let parsed = @moonjson.loads(text, flavor=@moonjson.strict) catch {
     _ => return None
   }
   guard parsed is Object(fields) else { return None }

@@ -84,7 +84,7 @@ fn answer_of(asking : Json, updates : Array[Json], result : Json) -> String {
 /// back, and the result the turn ends with.
 #export_name("preview")
 pub fn preview(settings : String) -> String {
-  let asked = @moonjson.loads(settings, @moonjson.strict) catch {
+  let asked = @moonjson.loads(settings, flavor=@moonjson.strict) catch {
     _ => Json::empty_object()
   }
   let text = text_of(asked, "text", "summarise the notes")
