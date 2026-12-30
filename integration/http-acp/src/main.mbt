@@ -41,8 +41,8 @@ impl @moonacp.Agent for Slow with fn new_session(self, request) {
 impl @moonacp.Agent for Slow with fn load_session(self, request, session) {
   ignore(self)
   session.update(
-    @moonacp.UserMessageChunk({
-      content: @moonacp.Text({
+    @moonacp.SessionUpdate::UserMessageChunk({
+      content: @moonacp.ContentBlock::Text({
         text: "asked before the restart",
         annotations: None,
         meta: None,
@@ -82,14 +82,14 @@ impl @moonacp.Agent for Slow with fn prompt(self, request, session) {
   let asked = request.prompt
     .map(block => {
       match block {
-        @moonacp.Text(content) => content.text
+        @moonacp.ContentBlock::Text(content) => content.text
         _ => ""
       }
     })
     .join(" ")
   session.update(
-    @moonacp.AgentMessageChunk({
-      content: @moonacp.Text({
+    @moonacp.SessionUpdate::AgentMessageChunk({
+      content: @moonacp.ContentBlock::Text({
         text: "you said: ",
         annotations: None,
         meta: None,
@@ -100,13 +100,17 @@ impl @moonacp.Agent for Slow with fn prompt(self, request, session) {
   )
   @async.sleep(60)
   session.update(
-    @moonacp.AgentMessageChunk({
-      content: @moonacp.Text({ text: asked, annotations: None, meta: None, }),
+    @moonacp.SessionUpdate::AgentMessageChunk({
+      content: @moonacp.ContentBlock::Text({
+        text: asked,
+        annotations: None,
+        meta: None,
+      }),
       message_id: None,
       meta: None,
     }),
   )
-  @moonacp.EndTurn
+  @moonacp.StopReason::EndTurn
 }
 
 ///|
