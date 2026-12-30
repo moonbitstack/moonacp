@@ -126,7 +126,7 @@ impl @moonacp.Agent for Notes with fn new_session(self, request) {
   // transport it advertised.
   let servers : Array[McpClient] = []
   for server in request.mcp_servers {
-    if server is @moonacp.Stdio(stdio) {
+    if server is @moonacp.McpServer::Stdio(stdio) {
       match McpClient::connect(stdio) {
         Some(client) => servers.push(client)
         None => ()

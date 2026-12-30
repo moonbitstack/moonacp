@@ -22,7 +22,8 @@ OUT = ROOT / "docs" / "api.html"
 HOME = ROOT / "docs" / "index.html"
 
 PACKAGES = [
-    ("moonacp", "The protocol, its types, and the contracts on both sides.", SRC),
+    ("moonacp/spec", "Protocol types, wire codecs, schema validation, and errors.", SRC / "spec"),
+    ("moonacp/rpc", "Bidirectional session state machine, traits, and peer wiring.", SRC / "rpc"),
     ("moonacp/stdio", "Serving an agent on the process's own streams.", SRC / "stdio"),
     ("moonacp/asgi", "Serving an agent over HTTP streams and a WebSocket.", SRC / "asgi"),
     (

@@ -341,8 +341,8 @@ impl @moonacp.Agent for Kept with fn new_session(self, request) {
 impl @moonacp.Agent for Kept with fn load_session(self, request, session) {
   ignore(self)
   session.update(
-    @moonacp.UserMessageChunk({
-      content: @moonacp.Text({
+    @moonacp.SessionUpdate::UserMessageChunk({
+      content: @moonacp.ContentBlock::Text({
         text: "replayed",
         annotations: None,
         meta: None,
@@ -364,7 +364,7 @@ impl @moonacp.Agent for Kept with fn prompt(self, request, session) {
   ignore(self)
   ignore(request)
   ignore(session)
-  @moonacp.EndTurn
+  @moonacp.StopReason::EndTurn
 }
 
 ///|

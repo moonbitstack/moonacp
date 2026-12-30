@@ -143,14 +143,14 @@ pub async fn Session::elicit(
   let params = match ask {
     Form(request) =>
       write(
-        Form({
+        Elicitation::Form({
           ..request,
           scope: ElicitScope::OfSession(self.id, request.scope.tool_call_id()),
         }),
       )
     Url(request) =>
       write(
-        Url({
+        Elicitation::Url({
           ..request,
           scope: ElicitScope::OfSession(self.id, request.scope.tool_call_id()),
         }),

@@ -1,0 +1,10 @@
+// Pure ACP protocol types, codecs, schema validation, and error algebra.
+import {
+  "moonbitlang/core/json",
+  "moonbitstack/moonjrpc",
+  "moonbitstack/moonmodel",
+  "moonbitstack/moonschema",
+  "moonbitstack/moonward",
+}
+
+warnings = "-unused_package"

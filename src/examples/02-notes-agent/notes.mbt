@@ -51,16 +51,18 @@ fn answer_to(prompt : Array[@moonacp.ContentBlock], mode : String) -> String {
   let media : Array[String] = []
   for block in prompt {
     match block {
-      @moonacp.Text(content) => said.push(content.text)
-      @moonacp.Image(content) => media.push("an image (\{content.mime_type})")
-      @moonacp.Audio(content) => media.push("audio (\{content.mime_type})")
-      @moonacp.ResourceLink(content) =>
+      @moonacp.ContentBlock::Text(content) => said.push(content.text)
+      @moonacp.ContentBlock::Image(content) =>
+        media.push("an image (\{content.mime_type})")
+      @moonacp.ContentBlock::Audio(content) =>
+        media.push("audio (\{content.mime_type})")
+      @moonacp.ContentBlock::ResourceLink(content) =>
         media.push("the resource \{content.name}")
-      @moonacp.Resource(content) =>
+      @moonacp.ContentBlock::Resource(content) =>
         media.push(
           match content.resource {
-            @moonacp.Text(resource) => "the text of \{resource.uri}"
-            @moonacp.Blob(resource) => "the bytes of \{resource.uri}"
+            @moonacp.Resource::Text(resource) => "the text of \{resource.uri}"
+            @moonacp.Resource::Blob(resource) => "the bytes of \{resource.uri}"
           },
         )
     }

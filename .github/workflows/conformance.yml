@@ -170,3 +170,83 @@ jobs:
           kill "$agent" 2>/dev/null || true
           grep -q "stop: end_turn" rust-agent-http-report.txt
           grep -q "answer: rust echo: hello from a MoonBit client" rust-agent-http-report.txt
+
+  interop-matrix:
+    name: "Interop matrix (${{ matrix.transport }} / ${{ matrix.sdk }} / ${{ matrix.direction }})"
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        transport: [stdio, http, ws]
+        sdk: [rust, ts, python]
+        direction: [client-to-agent, agent-to-client]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: install moonbit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> $GITHUB_PATH
+
+      - name: install python and node
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: post install
+        run: |
+          moon version --all
+          moon update
+
+      - name: build stdio fixtures
+        if: matrix.transport == 'stdio' && matrix.sdk != 'rust'
+        run: |
+          moon build --target native src/examples/02-notes-agent src/examples/03-client
+          echo "AGENT=$PWD/_build/native/debug/build/examples/02-notes-agent/02-notes-agent.exe" >> $GITHUB_ENV
+          echo "CLIENT=$PWD/_build/native/debug/build/examples/03-client/03-client.exe" >> $GITHUB_ENV
+
+      - name: install ts sdk
+        if: matrix.transport == 'stdio' && matrix.sdk == 'ts'
+        run: npm install --prefix scripts/interop
+
+      - name: install python sdk
+        if: matrix.transport == 'stdio' && matrix.sdk == 'python'
+        run: python -m pip install -r scripts/interop/requirements.txt
+
+      - name: build remote fixtures
+        if: matrix.transport != 'stdio' && matrix.sdk != 'rust'
+        run: |
+          printf 'members = [".", "integration/http-acp"]\n' > moon.work
+          moon build --target native
+          HTTP_AGENT=$(find _build/native/debug/build -name 'moonacp-integration-http*' -type f -perm -u+x | head -1)
+          REMOTE_CLIENT=$(find _build/native/debug/build -name '05-remote*' -type f -perm -u+x | head -1)
+          echo "HTTP_AGENT=$PWD/$HTTP_AGENT" >> $GITHUB_ENV
+          echo "REMOTE_CLIENT=$PWD/$REMOTE_CLIENT" >> $GITHUB_ENV
+
+      - name: build remote ws fixture for rust slot
+        if: matrix.transport == 'ws' && matrix.sdk == 'rust'
+        run: |
+          printf 'members = [".", "integration/http-acp"]\n' > moon.work
+          moon build --target native
+          HTTP_AGENT=$(find _build/native/debug/build -name 'moonacp-integration-http*' -type f -perm -u+x | head -1)
+          REMOTE_CLIENT=$(find _build/native/debug/build -name '05-remote*' -type f -perm -u+x | head -1)
+          echo "HTTP_AGENT=$PWD/$HTTP_AGENT" >> $GITHUB_ENV
+          echo "REMOTE_CLIENT=$PWD/$REMOTE_CLIENT" >> $GITHUB_ENV
+
+      - name: run matrix cell
+        run: |
+          python scripts/interop/matrix.py \
+            --transport "${{ matrix.transport }}" \
+            --sdk "${{ matrix.sdk }}" \
+            --direction "${{ matrix.direction }}" \
+            --agent "${AGENT:-}" \
+            --client "${CLIENT:-}" \
+            --http-agent "${HTTP_AGENT:-}" \
+            --remote-client "${REMOTE_CLIENT:-}"

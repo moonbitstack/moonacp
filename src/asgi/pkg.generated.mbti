@@ -2,7 +2,7 @@
 package "moonbitstack/moonacp/asgi"
 
 import {
-  "moonbitstack/moonacp",
+  "moonbitstack/moonacp/rpc",
   "moonbitstack/moonasgi/spec",
   "moonbitstack/moonknob",
 }
@@ -10,7 +10,7 @@ import {
 // Values
 pub let limits : Limits
 
-pub fn to_asgi(&@moonacp.Agent, path? : String, hosts? : Array[String], limits? : Limits) -> async (@spec.Scope, async () -> @spec.Event, async (@spec.Event) -> Unit) -> Unit
+pub fn to_asgi(&@rpc.Agent, path? : String, hosts? : Array[String], limits? : Limits) -> async (@spec.Scope, async () -> @spec.Event, async (@spec.Event) -> Unit) -> Unit
 
 // Errors
 

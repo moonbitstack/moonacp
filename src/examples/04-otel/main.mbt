@@ -79,13 +79,17 @@ impl @moonacp.Agent for Notes with fn prompt(self, request, session) {
   }
   let text = session.read_text_file("/work/notes.md")
   session.update(
-    @moonacp.AgentMessageChunk({
-      content: @moonacp.Text({ text, annotations: None, meta: None, }),
+    @moonacp.SessionUpdate::AgentMessageChunk({
+      content: @moonacp.ContentBlock::Text({
+        text,
+        annotations: None,
+        meta: None,
+      }),
       message_id: None,
       meta: None,
     }),
   )
-  @moonacp.EndTurn
+  @moonacp.StopReason::EndTurn
 }
 
 ///|
@@ -97,8 +101,8 @@ struct Editor {
 ///|
 impl @moonacp.Client for Editor with fn update(self, id, update) {
   ignore(id)
-  if update is @moonacp.AgentMessageChunk(chunk) {
-    if chunk.content is @moonacp.Text(text) {
+  if update is @moonacp.SessionUpdate::AgentMessageChunk(chunk) {
+    if chunk.content is @moonacp.ContentBlock::Text(text) {
       self.answer = self.answer + text.text
     }
   }
@@ -294,7 +298,7 @@ async fn main {
     let first = conn.prompt({
       session_id: started.session_id,
       prompt: [
-        @moonacp.Text({
+        @moonacp.ContentBlock::Text({
           text: "what is in my notes?",
           annotations: None,
           meta: None,
@@ -308,7 +312,11 @@ async fn main {
         conn.prompt({
           session_id: started.session_id,
           prompt: [
-            @moonacp.Text({ text: "and now?", annotations: None, meta: None, }),
+            @moonacp.ContentBlock::Text({
+              text: "and now?",
+              annotations: None,
+              meta: None,
+            }),
           ],
           meta: None,
         }),

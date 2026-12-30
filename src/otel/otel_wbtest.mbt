@@ -135,14 +135,18 @@ impl @moonacp.Agent for Reader with fn prompt(self, request, session) {
   if self.reads {
     let text = session.read_text_file("/work/notes.md")
     session.update(
-      @moonacp.AgentMessageChunk({
-        content: @moonacp.Text({ text, annotations: None, meta: None, }),
+      @moonacp.SessionUpdate::AgentMessageChunk({
+        content: @moonacp.ContentBlock::Text({
+          text,
+          annotations: None,
+          meta: None,
+        }),
         message_id: None,
         meta: None,
       }),
     )
   }
-  @moonacp.EndTurn
+  @moonacp.StopReason::EndTurn
 }
 
 ///|
@@ -239,7 +243,13 @@ async test "a turn is one span, carrying the agent, the conversation and how it 
     ignore(
       conn.prompt({
         session_id: id,
-        prompt: [@moonacp.Text({ text: "hi", annotations: None, meta: None, })],
+        prompt: [
+          @moonacp.ContentBlock::Text({
+            text: "hi",
+            annotations: None,
+            meta: None,
+          }),
+        ],
         meta: None,
       }),
     )
@@ -293,14 +303,18 @@ async test "a turn that fails ends as an error, and the client still sees the fa
         conn.prompt({
           session_id: id,
           prompt: [
-            @moonacp.Text({ text: "hi", annotations: None, meta: None, }),
+            @moonacp.ContentBlock::Text({
+              text: "hi",
+              annotations: None,
+              meta: None,
+            }),
           ],
           meta: None,
         }),
       )
       0
     } catch {
-      @moonacp.Refused(code~, ..) => code
+      @moonacp.Refused::Refused(code~, ..) => code
       _ => -1
     }
     assert_eq(code, @moonacp.internal_error)
@@ -332,7 +346,11 @@ async test "a file the agent reads through the client is a tool call on the edit
       conn.prompt({
         session_id: id,
         prompt: [
-          @moonacp.Text({ text: "read it", annotations: None, meta: None, }),
+          @moonacp.ContentBlock::Text({
+            text: "read it",
+            annotations: None,
+            meta: None,
+          }),
         ],
         meta: None,
       }),
@@ -483,7 +501,13 @@ async test "a turn is one observation of the agent's duration, exported as OTLP"
     ignore(
       conn.prompt({
         session_id: id,
-        prompt: [@moonacp.Text({ text: "hi", annotations: None, meta: None, })],
+        prompt: [
+          @moonacp.ContentBlock::Text({
+            text: "hi",
+            annotations: None,
+            meta: None,
+          }),
+        ],
         meta: None,
       }),
     )
@@ -532,7 +556,11 @@ async test "a request the editor answers is one observation of the tool's durati
       conn.prompt({
         session_id: id,
         prompt: [
-          @moonacp.Text({ text: "read it", annotations: None, meta: None, }),
+          @moonacp.ContentBlock::Text({
+            text: "read it",
+            annotations: None,
+            meta: None,
+          }),
         ],
         meta: None,
       }),

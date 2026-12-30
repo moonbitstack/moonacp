@@ -90,13 +90,17 @@ impl @moonacp.Agent for EchoAgent with fn prompt(self, request, session) {
   }
   self.greeted = self.greeted + 1
   session.update(
-    @moonacp.AgentMessageChunk({
-      content: @moonacp.Text({ text: "hello", annotations: None, meta: None, }),
+    @moonacp.SessionUpdate::AgentMessageChunk({
+      content: @moonacp.ContentBlock::Text({
+        text: "hello",
+        annotations: None,
+        meta: None,
+      }),
       message_id: None,
       meta: None,
     }),
   )
-  @moonacp.EndTurn
+  @moonacp.StopReason::EndTurn
 }
 
 ///|
@@ -125,7 +129,7 @@ impl @moonacp.Client for Recorder with fn update(self, id, update) {
 ///|
 impl @moonacp.Client for Recorder with fn request_permission(self, ask) {
   self.asked.push(ask)
-  @moonacp.Selected("allow")
+  @moonacp.Outcome::Selected("allow")
 }
 
 ///|
@@ -191,18 +195,26 @@ async test "a prompt streams its updates before the answer arrives" {
     let id = open_session(conn)
     let answer = conn.prompt({
       session_id: id,
-      prompt: [@moonacp.Text({ text: "hi", annotations: None, meta: None, })],
+      prompt: [
+        @moonacp.ContentBlock::Text({
+          text: "hi",
+          annotations: None,
+          meta: None,
+        }),
+      ],
       meta: None,
     })
-    assert_true(answer.stop_reason == @moonacp.EndTurn)
+    assert_true(answer.stop_reason == @moonacp.StopReason::EndTurn)
   })
   assert_eq(client.updates.length(), 1)
   let (id, update) = client.updates[0]
   assert_eq(id, "s-1")
-  guard update is @moonacp.AgentMessageChunk(chunk) else {
+  guard update is @moonacp.SessionUpdate::AgentMessageChunk(chunk) else {
     abort("want an agent chunk")
   }
-  guard chunk.content is @moonacp.Text(text) else { abort("want text") }
+  guard chunk.content is @moonacp.ContentBlock::Text(text) else {
+    abort("want text")
+  }
   assert_eq(text.text, "hello")
   assert_eq(agent.greeted, 1)
 }
@@ -221,7 +233,7 @@ async test "an unsupported method answers -32601 and leaves the connection usabl
     defer client_wire.shut()
     ignore(handshake(conn))
     let code = try conn.logout() catch {
-      @moonacp.Refused(code~, ..) => code
+      @moonacp.Refused::Refused(code~, ..) => code
       _ => 0
     } noraise {
       _ => 0
@@ -251,7 +263,13 @@ async test "cancel stops the turn and it answers cancelled" {
     let answer = group.spawn(async fn() {
       conn.prompt({
         session_id: id,
-        prompt: [@moonacp.Text({ text: "hi", annotations: None, meta: None, })],
+        prompt: [
+          @moonacp.ContentBlock::Text({
+            text: "hi",
+            annotations: None,
+            meta: None,
+          }),
+        ],
         meta: None,
       })
     })

@@ -3,7 +3,7 @@ package "moonbitstack/moonacp/otel"
 
 import {
   "moonbitlang/core/json",
-  "moonbitstack/moonacp",
+  "moonbitstack/moonacp/rpc",
   "moonbitstack/moontel/meter",
   "moonbitstack/moontel/trace",
 }
@@ -13,15 +13,15 @@ pub fn extract_traceparent(@json.Json?) -> String?
 
 pub fn inject_traceparent(@json.Json?, String) -> @json.Json
 
-pub fn metered_client_with(&@moonacp.Client, @meter.Meter, options? : Options) -> &@moonacp.Client
+pub fn metered_client_with(&@rpc.Client, @meter.Meter, options? : Options) -> &@rpc.Client
 
-pub fn metered_with(&@moonacp.Agent, @meter.Meter, options? : Options) -> &@moonacp.Agent
+pub fn metered_with(&@rpc.Agent, @meter.Meter, options? : Options) -> &@rpc.Agent
 
 pub let options : Options
 
-pub fn traced(&@moonacp.Agent, @trace.Tracer, options? : Options) -> &@moonacp.Agent
+pub fn traced(&@rpc.Agent, @trace.Tracer, options? : Options) -> &@rpc.Agent
 
-pub fn traced_client(&@moonacp.Client, @trace.Tracer, options? : Options) -> &@moonacp.Client
+pub fn traced_client(&@rpc.Client, @trace.Tracer, options? : Options) -> &@rpc.Client
 
 // Errors
 

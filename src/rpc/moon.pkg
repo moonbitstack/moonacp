@@ -1,0 +1,10 @@
+// Bidirectional JSON-RPC session state machine, traits, and peer wiring.
+import {
+  "moonbitlang/async",
+  "moonbitlang/core/json",
+  "moonbitstack/moonacp/spec",
+  "moonbitstack/moonjrpc",
+  "moonbitstack/moonjrpc/peer",
+}
+
+warnings = "-unused_package"

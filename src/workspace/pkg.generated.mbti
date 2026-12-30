@@ -2,7 +2,7 @@
 package "moonbitstack/moonacp/workspace"
 
 import {
-  "moonbitstack/moonacp",
+  "moonbitstack/moonacp/spec",
   "moonbitstack/moonknob",
   "moonbitstack/moonnet/vfs",
 }
@@ -65,12 +65,12 @@ pub struct PermissionGate {
   remembered : Map[String, PolicyDecision]
 }
 pub fn PermissionGate::add_rule(Self, PermissionRule) -> Unit
-pub fn PermissionGate::evaluate(Self, kind? : @moonacp.ToolKind, path? : String, command? : String) -> PolicyDecision
+pub fn PermissionGate::evaluate(Self, kind? : @spec.ToolKind, path? : String, command? : String) -> PolicyDecision
 pub fn PermissionGate::new(rules? : Array[PermissionRule]) -> Self
 pub fn PermissionGate::remember(Self, String, PolicyDecision) -> Unit
 
 pub(all) struct PermissionRule {
-  kind : @moonacp.ToolKind?
+  kind : @spec.ToolKind?
   path_glob : String?
   command_prefix : String?
   decision : PolicyDecision
@@ -110,7 +110,7 @@ pub fn TerminalBuffer::is_truncated(Self) -> Bool
 pub fn TerminalBuffer::new(limit? : Int32) -> Self
 pub fn TerminalBuffer::push(Self, BytesView) -> Unit
 pub fn TerminalBuffer::push_text(Self, String) -> Unit
-pub fn TerminalBuffer::snapshot(Self) -> @moonacp.TerminalOutput
+pub fn TerminalBuffer::snapshot(Self) -> @spec.TerminalOutput
 
 #derive(Eq)
 pub(all) struct UnifiedDiff {
@@ -122,7 +122,7 @@ pub(all) struct UnifiedDiff {
 pub fn UnifiedDiff::equal(Self, Self) -> Bool
 pub fn UnifiedDiff::not_equal(Self, Self) -> Bool
 pub fn UnifiedDiff::render(Self) -> String
-pub fn UnifiedDiff::to_acp_diff(Self) -> @moonacp.ToolCallContent
+pub fn UnifiedDiff::to_acp_diff(Self) -> @spec.ToolCallContent
 
 #derive(Eq)
 pub(all) struct WorkspaceLimits {
