@@ -137,6 +137,22 @@ jobs:
           grep -q "stop: end_turn" moonacp-http-report.txt
           grep -q "answer: you said: hello from a MoonBit client" moonacp-http-report.txt
 
+      - name: this library's client, over WebSocket, against this library's server
+        run: |
+          CLIENT=$(find _build/native/debug/build -name '05-remote*' -type f -perm -u+x | head -1)
+          echo "the client is $CLIENT"
+          port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
+          "$HTTP_AGENT" "$port" > "$RUNNER_TEMP/moonacp-ws-server.log" 2>&1 &
+          server=$!
+          for attempt in $(seq 1 60); do
+            grep -q "serving on" "$RUNNER_TEMP/moonacp-ws-server.log" && break
+            sleep 1
+          done
+          timeout 60 "$CLIENT" "ws://127.0.0.1:$port/acp" | tee moonacp-ws-report.txt
+          kill "$server" 2>/dev/null || true
+          grep -q "stop: end_turn" moonacp-ws-report.txt
+          grep -q "answer: you said: hello from a MoonBit client" moonacp-ws-report.txt
+
       # And the same client against the official SDK's agent, which is the direction the first
       # run below could not cover: their client reaching our server says nothing about ours.
       - name: this library's client, over HTTP, against the official Rust agent

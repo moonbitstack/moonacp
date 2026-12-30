@@ -19,6 +19,7 @@ import {
   "moonbitstack/moonjrpc/peer",
   "moonbitstack/moonseed",
   "moonbitstack/moonseed/system",
+  "moonbitstack/moontel/meter",
   "moonbitstack/moontel/otlp",
   "moonbitstack/moontel/otlp/binary",
   "moonbitstack/moontel/otlp/grpc",

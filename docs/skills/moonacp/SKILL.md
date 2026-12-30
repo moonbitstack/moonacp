@@ -205,19 +205,25 @@ let client : &@moonacp.Client = @otel.traced_client(
 ignore(client)
 ```
 
-Metrics are the same shape: `metered` and `metered_client` take an OTLP metrics exporter instead of
-a tracer and record one observation of `gen_ai.invoke_agent.duration` or
+Metrics are the same shape: `metered_with` and `metered_client_with` take a `@moontel/meter.Meter`
+instead of a tracer and record one observation of `gen_ai.invoke_agent.duration` or
 `gen_ai.execute_tool.duration` per operation. The wrappers compose, in either order:
 
 ```moonbit native
 let transport = @grpc.GrpcTransport::connect(host="127.0.0.1", port=4317)
-let metrics = @otlp.MetricsExporter::new(
+let exporter = @otlp.MetricsExporter::new(
   transport~,
   encoding=@binary.protobuf,
   now=@async.now,
   rand=width => Bytes::make(width, b'\x21'),
 )
-let measured = @otel.metered(@otel.traced(Bot::new(), tracer), metrics)
+let provider = @meter.MeterProvider::new(
+  sink=exporter,
+  now=fn() { @async.now() * 1_000_000L },
+  temporality=@otlp.Temporality::Cumulative,
+)
+let meter = provider.meter(name="moonbitstack/moonacp/otel")
+let measured = @otel.metered_with(@otel.traced(Bot::new(), tracer), meter)
 ignore(measured)
 ```
 

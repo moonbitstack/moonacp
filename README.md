@@ -191,8 +191,8 @@ registry; nothing in a signal is named by this library.
 |:--|:--|:--|
 | `invoke_agent {agent}` span | `@otel.traced`, one per prompt | the agent and its version, the conversation — ACP's session — and the stop reason as `gen_ai.response.finish_reasons` |
 | `execute_tool {method}` span | `@otel.traced_client`, one per `fs/*` and `terminal/*` request | the tool, named after the method, the conversation, and the agent when the editor knows it |
-| `gen_ai.invoke_agent.duration` histogram, in seconds | `@otel.metered`, one observation per prompt | the operation and the agent |
-| `gen_ai.execute_tool.duration` histogram, in seconds | `@otel.metered_client`, one observation per answered request | the tool, and the agent when the editor knows it |
+| `gen_ai.invoke_agent.duration` histogram, in seconds | `@otel.metered_with`, one observation per prompt | the operation and the agent |
+| `gen_ai.execute_tool.duration` histogram, in seconds | `@otel.metered_client_with`, one observation per answered request | the tool, and the agent when the editor knows it |
 
 A span covers the call, so a turn that failed ends as an error with the failure as its status, and a
 turn that was cancelled ends as `Ok` with `cancelled` among its finish reasons. Prompt and answer
@@ -213,16 +213,22 @@ turn, and the built-in bounds are five milliseconds to ten seconds:
 
 ```moonbit native
 let transport = @grpc.GrpcTransport::connect(host="127.0.0.1", port=4317)
-let metrics = @otlp.MetricsExporter::new(
+let exporter = @otlp.MetricsExporter::new(
   transport~,
   encoding=@binary.protobuf,
   now=@async.now,
   rand=width => Bytes::make(width, b'\x21'),
 )
-@stdio.serve_stdio(@otel.metered(Notes::new(), metrics))
+let provider = @meter.MeterProvider::new(
+  sink=exporter,
+  now=fn() { @async.now() * 1_000_000L },
+  temporality=@otlp.Temporality::Cumulative,
+)
+let meter = provider.meter(name="moonbitstack/moonacp/otel")
+@stdio.serve_stdio(@otel.metered_with(Notes::new(), meter))
 ```
 
-The wrappers compose, so one line gets both: `@otel.metered(@otel.traced(agent, tracer), metrics)`.
+The wrappers compose, so one line gets both: `@otel.metered_with(@otel.traced(agent, tracer), meter)`.
 The example in `src/examples/04-otel` runs a whole conversation with all four wrappers on and
 exports both signals.
 

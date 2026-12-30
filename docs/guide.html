@@ -379,7 +379,7 @@ async fn drive_remote() -> Unit {
 @stdio.serve_stdio(@otel.traced(Notes::{ sessions: 0 }, tracer))</code></pre>
         <p>
           The two wrappers compose, so one line gets both signals:
-          <code>@otel.metered(@otel.traced(agent, tracer), metrics)</code>. Every name they write —
+          <code>@otel.metered_with(@otel.traced(agent, tracer), meter)</code>. Every name they write —
           of a span, of a metric, of an attribute — comes from the OpenTelemetry GenAI conventions'
           registry, not from this library.
         </p>

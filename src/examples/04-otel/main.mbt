@@ -240,15 +240,30 @@ async fn main {
   }
   // Both wrappers compose: the span says what happened, the histogram says how long it took, and
   // either one can be left off when there is no collector to take it.
-  let observed : &@moonacp.Agent = match metrics {
-    Some(metrics) => @otel.metered(@otel.traced(agent, tracer), metrics)
+  let meter_provider : @meter.MeterProvider? = match metrics {
+    Some(sink) =>
+      Some(
+        @meter.MeterProvider::new(
+          sink~,
+          now=fn() { millis() * 1_000_000L },
+          temporality=@otlp.Temporality::Cumulative,
+        ),
+      )
+    None => None
+  }
+  let observed : &@moonacp.Agent = match meter_provider {
+    Some(provider) =>
+      @otel.metered_with(
+        @otel.traced(agent, tracer),
+        provider.meter(name="moonbitstack/moonacp/otel"),
+      )
     None => @otel.traced(agent, tracer)
   }
-  let answerer : &@moonacp.Client = match metrics {
-    Some(metrics) =>
-      @otel.metered_client(
+  let answerer : &@moonacp.Client = match meter_provider {
+    Some(provider) =>
+      @otel.metered_client_with(
         @otel.traced_client(editor, tracer, options=settings),
-        metrics,
+        provider.meter(name="moonbitstack/moonacp/otel"),
         options=settings,
       )
     None => @otel.traced_client(editor, tracer, options=settings)
@@ -308,6 +323,10 @@ async fn main {
   println("the editor read: \{editor.answer}")
   match (spans, metrics, connected) {
     (Some(spans), Some(metrics), Some(transport)) => {
+      match meter_provider {
+        Some(provider) => ignore(provider.emit(at=millis() * 1_000_000L))
+        None => ()
+      }
       let span_report = spans.flush()
       let metric_report = metrics.flush()
       transport.close()

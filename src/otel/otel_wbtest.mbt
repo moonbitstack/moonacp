@@ -461,11 +461,17 @@ test "a histogram counts a value in the bucket its bound closes" {
 ///|
 async test "a turn is one observation of the agent's duration, exported as OTLP" {
   let sink = Exports::new()
-  let meter = exporter(sink)
+  let otlp_exporter = exporter(sink)
+  let provider = @meter.MeterProvider::new(
+    sink=otlp_exporter,
+    now~,
+    temporality=@otlp.Temporality::Cumulative,
+  )
+  let meter = provider.meter(name="moonbitstack/moonacp/otel")
   let (agent_wire, client_wire) = wire()
   let agent = Reader::new()
   let editor = Editor::new()
-  let peer = @moonacp.serve(metered(agent, meter), agent_wire)
+  let peer = @moonacp.serve(metered_with(agent, meter), agent_wire)
   let conn = @moonacp.connect(editor, client_wire)
   @async.with_task_group(async fn(group) {
     group.spawn_bg(async fn() { peer.run() })
@@ -482,7 +488,8 @@ async test "a turn is one observation of the agent's duration, exported as OTLP"
       }),
     )
   })
-  let report = meter.flush()
+  ignore(provider.emit(at=now()))
+  let report = otlp_exporter.flush()
   assert_eq(report.delivered, 1)
   let text = sink.bodies[0]
   assert_true(text.contains(@semconv.gen_ai_invoke_agent_duration))
@@ -495,14 +502,20 @@ async test "a turn is one observation of the agent's duration, exported as OTLP"
 ///|
 async test "a request the editor answers is one observation of the tool's duration" {
   let sink = Exports::new()
-  let meter = exporter(sink)
+  let otlp_exporter = exporter(sink)
+  let provider = @meter.MeterProvider::new(
+    sink=otlp_exporter,
+    now~,
+    temporality=@otlp.Temporality::Cumulative,
+  )
+  let meter = provider.meter(name="moonbitstack/moonacp/otel")
   let (agent_wire, client_wire) = wire()
   let agent = Reader::new()
   agent.reads = true
   let editor = Editor::new()
   let peer = @moonacp.serve(agent, agent_wire)
   let conn = @moonacp.connect(
-    metered_client(editor, meter, options={
+    metered_client_with(editor, meter, options={
       agent_name: "echo",
       agent_version: "0.1.0",
     }),
@@ -526,7 +539,8 @@ async test "a request the editor answers is one observation of the tool's durati
     )
   })
   assert_eq(editor.read, 1)
-  let report = meter.flush()
+  ignore(provider.emit(at=now()))
+  let report = otlp_exporter.flush()
   assert_eq(report.delivered, 1)
   let text = sink.bodies[0]
   assert_true(text.contains(@semconv.gen_ai_execute_tool_duration))

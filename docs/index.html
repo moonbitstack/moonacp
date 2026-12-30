@@ -206,12 +206,12 @@ let conn = remote.conn()</code></pre>
             </tr>
             <tr>
               <td><code>gen_ai.invoke_agent.duration</code></td>
-              <td><code>@otel.metered</code>, one observation per prompt</td>
+              <td><code>@otel.metered_with</code>, one observation per prompt</td>
               <td>a histogram in seconds: the operation, and the agent</td>
             </tr>
             <tr>
               <td><code>gen_ai.execute_tool.duration</code></td>
-              <td><code>@otel.metered_client</code>, one observation per answered request</td>
+              <td><code>@otel.metered_client_with</code>, one observation per answered request</td>
               <td>a histogram in seconds: the tool, and the agent</td>
             </tr>
           </tbody>
@@ -226,7 +226,7 @@ let conn = remote.conn()</code></pre>
 
         <p>
           The two wrappers compose, so a program that wants both writes
-          <code>@otel.metered(@otel.traced(agent, tracer), metrics)</code> and hands the result to the
+          <code>@otel.metered_with(@otel.traced(agent, tracer), meter)</code> and hands the result to the
           transport it already runs.
         </p>
 
@@ -437,7 +437,7 @@ data: {"jsonrpc":"2.0","id":3,"result":{"stopReason":"end_turn"}}</code></pre>
             <div><dt>Schema</dt><span class="lead"></span><dd>v1.29.1</dd></div>
             <div><dt>Transports</dt><span class="lead"></span><dd>stdio · HTTP</dd></div>
             <div><dt>Packages</dt><span class="lead"></span><dd>5</dd></div>
-            <div><dt>Public items</dt><span class="lead"></span><dd>269</dd></div>
+            <div><dt>Public items</dt><span class="lead"></span><dd>267</dd></div>
           </dl>
         </div>
       </aside>
