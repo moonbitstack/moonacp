@@ -61,6 +61,9 @@ async fn main {
   let conn = child.conn()
   @async.with_task_group(async fn(group) {
     group.spawn_bg(async fn() { conn.run() })
+    // Closing the child's input is how it learns the conversation is over;
+    // doing it before leaving the task group lets `conn.run()` observe EOF.
+    defer child.close()
     let started = conn.initialize({
       protocol_version: @moonacp.protocol_version,
       client_capabilities: @moonacp.ClientCapabilities::none(),
@@ -127,6 +130,4 @@ async fn main {
     }
     println("cancel: \{cancelled.stop_reason.to_string()}")
   })
-  // Closing the child's input is how it learns the conversation is over.
-  child.close()
 }
