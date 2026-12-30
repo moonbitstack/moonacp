@@ -2,6 +2,7 @@
 import {
   "moonbitlang/core/json",
   "moonbitstack/moonjrpc",
+  "moonbitstack/moonjson",
   "moonbitstack/moonmodel",
   "moonbitstack/moonschema",
   "moonbitstack/moonward",

@@ -260,7 +260,7 @@ pub fn EditorContext::to_content_block(self : EditorContext) -> ContentBlock {
   ContentBlock::Resource({
     resource: Resource::Text({
       uri,
-      text: write(self).stringify(),
+      text: @moonjson.dumps(write(self)),
       mime_type: Some("application/json"),
       meta: None,
     }),
