@@ -98,3 +98,31 @@ fn broken(span : @trace.Span?, error : @moonacp.Refused) -> Unit {
     }
   }
 }
+
+///|
+/// Injects a W3C `traceparent` string into a JSON-RPC `_meta` object.
+pub fn inject_traceparent(meta : Json?, traceparent : String) -> Json {
+  let map : Map[String, Json] = match meta {
+    Some(Object(existing)) => {
+      let copy : Map[String, Json] = Map([])
+      existing.each(fn(k, v) { copy[k] = v })
+      copy
+    }
+    _ => Map([])
+  }
+  map["traceparent"] = Json::string(traceparent)
+  Json::object(map)
+}
+
+///|
+/// Extracts a W3C `traceparent` string from a JSON-RPC `_meta` object if present.
+pub fn extract_traceparent(meta : Json?) -> String? {
+  match meta {
+    Some(Object(fields)) =>
+      match fields.get("traceparent") {
+        Some(String(value)) if value != "" => Some(value)
+        _ => None
+      }
+    _ => None
+  }
+}

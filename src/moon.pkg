@@ -4,6 +4,9 @@ import {
   "moonbitlang/core/json",
   "moonbitstack/moonjrpc",
   "moonbitstack/moonjrpc/peer",
+  "moonbitstack/moonmodel",
+  "moonbitstack/moonschema",
+  "moonbitstack/moonward",
 }
 
 import {

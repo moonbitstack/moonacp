@@ -5,6 +5,8 @@ import {
   "moonbitlang/core/json",
   "moonbitstack/moonjrpc",
   "moonbitstack/moonjrpc/peer",
+  "moonbitstack/moonmodel",
+  "moonbitstack/moonward",
 }
 
 // Values
@@ -19,6 +21,8 @@ pub let internal_error : Int32
 pub let invalid_params : Int32
 
 pub let invalid_request : Int32
+
+pub fn is_safe_mcp_uri(String) -> Bool
 
 pub let method_not_found : Int32
 
@@ -45,10 +49,12 @@ pub(all) suberror Refused {
 pub fn Refused::code(Self) -> Int32
 pub fn Refused::data(Self) -> @json.Json?
 pub fn Refused::equal(Self, Self) -> Bool
+pub fn Refused::error_class(Self) -> @moonward.ErrorClass
 pub fn Refused::failure(Self) -> @moonjrpc.Failure
 pub fn Refused::message(Self) -> String
 pub fn Refused::new(Int32, String, data? : @json.Json) -> Self
 pub fn Refused::not_equal(Self, Self) -> Bool
+pub impl @moonward.ErrorClassified for Refused
 
 // Types and methods
 #derive(Eq)
@@ -102,6 +108,7 @@ pub(all) enum Answer {
   Cancel
   Other(String)
 }
+pub fn[T : @json.FromJson] Answer::decode(Self, ElicitationSchema) -> ElicitOutcome[T] raise Refused
 pub fn Answer::equal(Self, Self) -> Bool
 pub fn Answer::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn Answer::not_equal(Self, Self) -> Bool
@@ -242,6 +249,16 @@ pub fn Cancel::not_equal(Self, Self) -> Bool
 pub fn Cancel::to_json(Self) -> @json.Json
 pub impl @json.FromJson for Cancel
 pub impl @json.ToJson for Cancel
+
+pub struct CheckpointStore {
+  entries : Array[SessionCheckpoint]
+}
+pub fn CheckpointStore::get(Self, String) -> SessionCheckpoint?
+pub fn CheckpointStore::len(Self) -> Int32
+pub fn CheckpointStore::list(Self, String) -> Array[SessionCheckpoint]
+pub fn CheckpointStore::new() -> Self
+pub fn CheckpointStore::rollback_to(Self, String, String) -> SessionCheckpoint?
+pub fn CheckpointStore::save(Self, SessionCheckpoint) -> Unit
 
 #derive(Eq)
 pub(all) enum ChoiceItems {
@@ -561,6 +578,27 @@ pub impl @json.FromJson for Diff
 pub impl @json.ToJson for Diff
 
 #derive(Eq)
+pub(all) struct EditorContext {
+  active_uri : String?
+  selection : SelectionRange?
+  diagnostics : Array[LspDiagnostic]
+  symbols : Array[LspSymbol]
+}
+pub fn EditorContext::empty() -> Self
+pub fn EditorContext::equal(Self, Self) -> Bool
+pub fn EditorContext::not_equal(Self, Self) -> Bool
+pub fn EditorContext::to_content_block(Self) -> ContentBlock
+pub impl @json.FromJson for EditorContext
+pub impl @json.ToJson for EditorContext
+
+#derive(Eq)
+pub(all) enum ElicitOutcome[T] {
+  Accepted(T)
+  Declined
+  Cancelled
+}
+
+#derive(Eq)
 pub(all) enum ElicitScope {
   OfSession(String, String?)
   OfRequest(@json.Json)
@@ -609,7 +647,9 @@ pub(all) struct ElicitationSchema {
 pub fn ElicitationSchema::equal(Self, Self) -> Bool
 pub fn ElicitationSchema::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
 pub fn ElicitationSchema::not_equal(Self, Self) -> Bool
+pub fn ElicitationSchema::of_model(@moonmodel.Model) -> Self
 pub fn ElicitationSchema::to_json(Self) -> @json.Json
+pub fn ElicitationSchema::validate(Self, @json.Json) -> Unit raise Refused
 pub impl @json.FromJson for ElicitationSchema
 pub impl @json.ToJson for ElicitationSchema
 
@@ -840,6 +880,80 @@ pub impl @json.FromJson for LoadSession
 pub impl @json.ToJson for LoadSession
 
 #derive(Eq)
+pub(all) struct LspDiagnostic {
+  uri : String
+  range : LspRange
+  severity : LspSeverity
+  message : String
+  source : String?
+  code : String?
+}
+pub fn LspDiagnostic::equal(Self, Self) -> Bool
+pub fn LspDiagnostic::not_equal(Self, Self) -> Bool
+pub impl @json.FromJson for LspDiagnostic
+pub impl @json.ToJson for LspDiagnostic
+
+#derive(Eq)
+pub(all) struct LspPosition {
+  line : Int32
+  character : Int32
+}
+pub fn LspPosition::equal(Self, Self) -> Bool
+pub fn LspPosition::not_equal(Self, Self) -> Bool
+pub impl @json.FromJson for LspPosition
+pub impl @json.ToJson for LspPosition
+
+#derive(Eq)
+pub(all) struct LspRange {
+  start : LspPosition
+  end : LspPosition
+}
+pub fn LspRange::equal(Self, Self) -> Bool
+pub fn LspRange::not_equal(Self, Self) -> Bool
+pub impl @json.FromJson for LspRange
+pub impl @json.ToJson for LspRange
+
+#derive(Eq)
+pub(all) enum LspSeverity {
+  Error
+  Warning
+  Info
+  Hint
+}
+pub fn LspSeverity::equal(Self, Self) -> Bool
+pub fn LspSeverity::not_equal(Self, Self) -> Bool
+pub fn LspSeverity::of(String) -> Self?
+pub fn LspSeverity::to_string(Self) -> String
+pub impl @json.FromJson for LspSeverity
+pub impl @json.ToJson for LspSeverity
+
+#derive(Eq)
+pub(all) struct LspSymbol {
+  name : String
+  kind : String
+  detail : String?
+  uri : String
+  range : LspRange
+}
+pub fn LspSymbol::equal(Self, Self) -> Bool
+pub fn LspSymbol::not_equal(Self, Self) -> Bool
+pub impl @json.FromJson for LspSymbol
+pub impl @json.ToJson for LspSymbol
+
+#derive(Eq)
+pub(all) struct McpAnnotations {
+  title : String?
+  read_only_hint : Bool?
+  destructive_hint : Bool?
+  idempotent_hint : Bool?
+  open_world_hint : Bool?
+}
+pub fn McpAnnotations::equal(Self, Self) -> Bool
+pub fn McpAnnotations::not_equal(Self, Self) -> Bool
+pub impl @json.FromJson for McpAnnotations
+pub impl @json.ToJson for McpAnnotations
+
+#derive(Eq)
 pub(all) struct McpCapabilities {
   http : Bool
   sse : Bool
@@ -868,13 +982,29 @@ pub impl @json.FromJson for McpHttp
 pub impl @json.ToJson for McpHttp
 
 #derive(Eq)
+pub(all) struct McpResourceDesc {
+  uri : String
+  name : String
+  title : String?
+  description : String?
+  mime_type : String?
+  size : Int64?
+}
+pub fn McpResourceDesc::equal(Self, Self) -> Bool
+pub fn McpResourceDesc::not_equal(Self, Self) -> Bool
+pub fn McpResourceDesc::of_link(ResourceLink) -> Self
+pub fn McpResourceDesc::to_link(Self) -> ResourceLink
+
+#derive(Eq)
 pub(all) enum McpServer {
   Http(McpHttp)
   Sse(McpSse)
   Stdio(McpStdio)
 }
+pub fn McpServer::endpoint(Self) -> String
 pub fn McpServer::equal(Self, Self) -> Bool
 pub fn McpServer::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
+pub fn McpServer::is_safe(Self) -> Bool
 pub fn McpServer::not_equal(Self, Self) -> Bool
 pub fn McpServer::to_json(Self) -> @json.Json
 pub impl @json.FromJson for McpServer
@@ -908,6 +1038,18 @@ pub fn McpStdio::not_equal(Self, Self) -> Bool
 pub fn McpStdio::to_json(Self) -> @json.Json
 pub impl @json.FromJson for McpStdio
 pub impl @json.ToJson for McpStdio
+
+#derive(Eq)
+pub(all) struct McpToolDesc {
+  name : String
+  description : String?
+  input_schema : @json.Json
+  annotations : McpAnnotations?
+}
+pub fn McpToolDesc::equal(Self, Self) -> Bool
+pub fn McpToolDesc::not_equal(Self, Self) -> Bool
+pub impl @json.FromJson for McpToolDesc
+pub impl @json.ToJson for McpToolDesc
 
 #derive(Eq)
 pub(all) struct ModeChanged {
@@ -1207,11 +1349,24 @@ pub fn Role::to_string(Self) -> String
 pub impl @json.FromJson for Role
 pub impl @json.ToJson for Role
 
+#derive(Eq)
+pub(all) struct SelectionRange {
+  uri : String
+  range : LspRange
+  text : String?
+}
+pub fn SelectionRange::equal(Self, Self) -> Bool
+pub fn SelectionRange::not_equal(Self, Self) -> Bool
+pub impl @json.FromJson for SelectionRange
+pub impl @json.ToJson for SelectionRange
+
 pub struct Session {
   peer : @peer.Peer
   id : String
 }
 pub async fn Session::elicit(Self, Elicitation) -> Answer raise Refused
+pub async fn[T : @json.FromJson] Session::elicit_form(Self, String, ElicitationSchema, tool_call_id? : String, meta? : @json.Json) -> ElicitOutcome[T] raise Refused
+pub async fn Session::elicit_url(Self, String, String, String, tool_call_id? : String, meta? : @json.Json) -> Answer raise Refused
 pub fn Session::id(Self) -> String
 pub async fn Session::read_text_file(Self, String, line? : Int64, limit? : Int64) -> String raise Refused
 pub async fn Session::request_permission(Self, Permission) -> Outcome raise Refused
@@ -1235,6 +1390,20 @@ pub fn SessionCapabilities::not_equal(Self, Self) -> Bool
 pub fn SessionCapabilities::to_json(Self) -> @json.Json
 pub impl @json.FromJson for SessionCapabilities
 pub impl @json.ToJson for SessionCapabilities
+
+#derive(Eq)
+pub(all) struct SessionCheckpoint {
+  id : String
+  session_id : String
+  turn_index : Int32
+  compaction_id : String?
+  crdt_vector : Bytes?
+  files : Map[String, Bytes]
+  meta : @json.Json?
+}
+pub fn SessionCheckpoint::equal(Self, Self) -> Bool
+pub fn SessionCheckpoint::new(String, String, Int32, compaction_id? : String, crdt_vector? : Bytes, files? : Map[String, Bytes], meta? : @json.Json) -> Self
+pub fn SessionCheckpoint::not_equal(Self, Self) -> Bool
 
 #derive(Eq)
 pub(all) struct SessionInfo {

@@ -2,15 +2,25 @@
 package "moonbitstack/moonacp/otel"
 
 import {
+  "moonbitlang/core/json",
   "moonbitstack/moonacp",
+  "moonbitstack/moontel/meter",
   "moonbitstack/moontel/otlp",
   "moonbitstack/moontel/trace",
 }
 
 // Values
+pub fn extract_traceparent(@json.Json?) -> String?
+
+pub fn inject_traceparent(@json.Json?, String) -> @json.Json
+
 pub fn metered(&@moonacp.Agent, @otlp.MetricsExporter, options? : Options) -> &@moonacp.Agent
 
 pub fn metered_client(&@moonacp.Client, @otlp.MetricsExporter, options? : Options) -> &@moonacp.Client
+
+pub fn metered_client_with(&@moonacp.Client, @meter.Meter, options? : Options) -> &@moonacp.Client
+
+pub fn metered_with(&@moonacp.Agent, @meter.Meter, options? : Options) -> &@moonacp.Agent
 
 pub let options : Options
 

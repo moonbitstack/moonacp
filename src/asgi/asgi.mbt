@@ -1,8 +1,5 @@
 // The remote transport: one `/acp` endpoint taking POSTs, opening long-lived SSE streams, upgrading
 // to a WebSocket, and terminating on DELETE.
-//
-// https://agentclientprotocol.com/rfds/streamable-http-websocket-transport — revision of 2026-11-04,
-// status Active, not final.
 
 ///|
 /// A case-insensitive header lookup, which is what HTTP is.
@@ -107,72 +104,7 @@ async fn read_body(receive : @spec.Receive, limit : Int32) -> String? {
 }
 
 ///|
-/// One SSE frame: the message on `data`, a blank line after it.
-fn sse_frame(text : String) -> Bytes {
-  @utf8.encode(
-    "data: " + text.replace_all(old="\n", new="\r\ndata: ") + "\r\n\r\n",
-  )
-}
-
-///|
-/// Holds a stream open: whatever the router hands this queue goes out as an SSE frame, a keepalive
-/// goes out when nothing does, and the stream ends when the client disconnects.
-async fn stream_out(
-  send : @spec.Send,
-  receive : @spec.Receive,
-  queue : @aqueue.Queue[String],
-  headers : Array[(String, String)],
-  keepalive_ms : Int32,
-) -> Unit {
-  send(HttpResponseStart(status=200, headers~, trailers=false))
-  // A server that writes the head only when the first body arrives would leave the client waiting
-  // for headers it cannot see yet — it has not been told the stream is open, so it cannot start to
-  // use it. An empty chunk puts the head on the wire and is not an event: nothing to parse, nothing
-  // to skip.
-  send(HttpResponseBody(body=b"", more_body=true)) catch {
-    _ => ()
-  }
-  @async.with_task_group(async fn(group) {
-    // The watcher is not waited for: the queue can be closed by something else — a DELETE, the
-    // connection ending — and then nothing is ever going to arrive on `receive` to wake it. Left
-    // waited for, it would hold this response open after the stream has ended.
-    group.spawn_bg(
-      async fn() {
-        while true {
-          match receive() {
-            HttpDisconnect => break
-            _ => ()
-          }
-        }
-        queue.close()
-      },
-      no_wait=true,
-    )
-    while true {
-      let message = @async.with_timeout_opt(keepalive_ms, () => queue.get()) catch {
-        _ => break
-      }
-      match message {
-        Some(text) =>
-          send(HttpResponseBody(body=sse_frame(text), more_body=true)) catch {
-            _ => break
-          }
-        None =>
-          send(HttpResponseBody(body=b": keepalive\r\n\r\n", more_body=true)) catch {
-            _ => break
-          }
-      }
-    }
-  })
-  send(HttpResponseBody(body=b"", more_body=false)) catch {
-    _ => ()
-  }
-}
-
-///|
-/// The path of a request target. A client that treats a server as a proxy sends the absolute form —
-/// `GET http://host/acp HTTP/1.1` — which RFC 9112 requires a server to accept; what is left after
-/// the authority is the path every route compares against.
+/// The path of a request target.
 fn path_of(target : String) -> String {
   let after_scheme = if target.has_prefix("http://") {
     Some(target[7:])
@@ -192,8 +124,46 @@ fn path_of(target : String) -> String {
 }
 
 ///|
-/// Serves an agent over ASGI: one path, four verbs, and a WebSocket upgrade. Nothing is global, so
-/// several agents can be mounted side by side.
+/// Extracts the bare hostname from a `Host` or `Origin` value.
+fn bare_host(value : String) -> String {
+  let no_scheme = if value.has_prefix("http://") {
+    value[7:].to_owned()
+  } else if value.has_prefix("https://") {
+    value[8:].to_owned()
+  } else {
+    value
+  }
+  let no_path = match no_scheme.find("/") {
+    Some(at) => no_scheme[0:at].to_owned()
+    None => no_scheme
+  }
+  match no_path.find(":") {
+    Some(at) => no_path[0:at].to_owned()
+    None => no_path
+  }
+}
+
+///|
+/// Whether the request came in under a host (and optional `Origin`) the app serves.
+fn allowed_host(
+  hosts : Array[String]?,
+  headers : Array[(String, String)],
+) -> Unit? {
+  guard hosts is Some(allowed) else { return Some(()) }
+  guard header(headers, "host") is Some(host) else { return None }
+  if !allowed.contains(bare_host(host)) {
+    return None
+  }
+  if header(headers, "origin") is Some(origin) {
+    if !allowed.contains(bare_host(origin)) {
+      return None
+    }
+  }
+  Some(())
+}
+
+///|
+/// Serves an agent over ASGI: one path, four verbs, and a WebSocket upgrade.
 pub fn to_asgi(
   agent : &@moonacp.Agent,
   path~ : String = "/acp",
@@ -231,25 +201,6 @@ pub fn to_asgi(
           handle_websocket(agent, registry, receive, send, limits)
         }
     }
-  }
-}
-
-///|
-/// Whether the request came in under a host the app serves. `hosts` empty means any.
-fn allowed_host(
-  hosts : Array[String]?,
-  headers : Array[(String, String)],
-) -> Unit? {
-  guard hosts is Some(allowed) else { return Some(()) }
-  guard header(headers, "host") is Some(host) else { return None }
-  let bare = match host.find(":") {
-    Some(at) => host[0:at].to_owned()
-    None => host
-  }
-  if allowed.contains(bare) {
-    Some(())
-  } else {
-    None
   }
 }
 
@@ -420,111 +371,4 @@ async fn initialize(
   respond(send, 200, headers, reply) catch {
     _ => ()
   }
-}
-
-///|
-async fn handle_get(
-  agent : &@moonacp.Agent,
-  registry : Registry,
-  http : @moonasgi.HttpScope,
-  receive : @spec.Receive,
-  send : @spec.Send,
-  limits : Limits,
-) -> Unit {
-  if !has_token(http.headers, "accept", "text/event-stream") {
-    respond(send, 406, [], "") catch {
-      _ => ()
-    }
-    return
-  }
-  let connection = match header(http.headers, "acp-connection-id") {
-    Some(id) =>
-      match registry.connections.get(id) {
-        Some(connection) => connection
-        None => {
-          respond(send, 404, [], "") catch {
-            _ => ()
-          }
-          return
-        }
-      }
-    None => {
-      respond(send, 400, [], "") catch {
-        _ => ()
-      }
-      return
-    }
-  }
-  // A stream may be opened before the session it names exists: a client opens the stream of a
-  // session it is about to `session/load` and sends the call afterwards, so the answer has to have
-  // somewhere to arrive. The stream belongs to the connection, and the answer is routed by the
-  // identifier the call carries.
-  let queue = match header(http.headers, "acp-session-id") {
-    Some(session) => connection.wire.routes.scope(session)
-    None => connection.wire.routes.common
-  }
-  let headers : Array[(String, String)] = [
-    ("content-type", "text/event-stream"),
-    ("cache-control", "no-store"),
-    ("x-accel-buffering", "no"),
-  ]
-  // The connection stream hosts the agent's side of the connection for as long as it is open. One
-  // reader for the wire: a second peer would answer the same message twice, and a cancel would
-  // reach a set of turns that does not hold the turn it means to stop. A session stream is a
-  // second view of the answers, not a second reader.
-  @async.with_task_group(async fn(group) {
-    if header(http.headers, "acp-session-id") is None {
-      group.spawn_bg(async fn() { connection.pump(agent) }, no_wait=true)
-    }
-    stream_out(send, receive, queue, headers, limits.keepalive_ms)
-  })
-}
-
-///|
-/// A WebSocket carries the same messages as the streams, so one queue serves the whole connection.
-async fn handle_websocket(
-  agent : &@moonacp.Agent,
-  registry : Registry,
-  receive : @spec.Receive,
-  send : @spec.Send,
-  limits : Limits,
-) -> Unit {
-  match receive() {
-    WebSocketConnect => ()
-    _ => return
-  }
-  let connection = Connection::new(registry.name(), limits)
-  connection.wire.routes.unified = true
-  registry.connections[connection.id] = connection
-  send(
-    WebSocketAccept(subprotocol=None, headers=[
-      ("acp-connection-id", connection.id),
-    ]),
-  ) catch {
-    _ => ()
-  }
-  @async.with_task_group(async fn(group) {
-    group.spawn_bg(async fn() { connection.pump(agent) }, no_wait=true)
-    group.spawn_bg(async fn() {
-      while true {
-        let text = connection.wire.routes.common.get() catch { _ => break }
-        send(WebSocketSendText(text)) catch {
-          _ => break
-        }
-      }
-    })
-    while true {
-      match receive() {
-        WebSocketReceive(text=Some(text), ..) => connection.post(text)
-        WebSocketReceive(bytes=Some(_), ..) => ()
-        WebSocketDisconnect(code~, ..) => {
-          registry.connections.remove(connection.id)
-          connection.close()
-          ignore(code)
-          break
-        }
-        _ => break
-      }
-    }
-  })
 }

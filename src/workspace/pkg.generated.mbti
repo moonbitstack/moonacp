@@ -1,0 +1,140 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonacp/workspace"
+
+import {
+  "moonbitstack/moonacp",
+  "moonbitstack/moonknob",
+  "moonbitstack/moonnet/vfs",
+}
+
+// Values
+pub fn apply_patch(String, Array[DiffHunk]) -> String raise PatchError
+
+pub fn hunks_non_overlapping(Array[DiffHunk]) -> Bool
+
+pub fn unified_diff(String, String, String) -> UnifiedDiff
+
+pub let workspace_limits : WorkspaceLimits
+
+// Errors
+#derive(Eq)
+pub(all) suberror PatchError {
+  Overlap(hunk~ : Int32)
+  Mismatch(line~ : Int32, expected~ : String, actual~ : String)
+  OutOfRange(line~ : Int32)
+  Conflict(path~ : String, reason~ : String)
+  Escape(path~ : String)
+  Io(path~ : String, reason~ : String)
+}
+
+// Types and methods
+#derive(Eq)
+pub(all) struct DiffHunk {
+  old_start : Int32
+  old_len : Int32
+  new_start : Int32
+  new_len : Int32
+  lines : Array[DiffLine]
+}
+pub fn DiffHunk::equal(Self, Self) -> Bool
+pub fn DiffHunk::not_equal(Self, Self) -> Bool
+
+#derive(Eq)
+pub(all) enum DiffLine {
+  Context(String)
+  Add(String)
+  Remove(String)
+}
+pub fn DiffLine::equal(Self, Self) -> Bool
+pub fn DiffLine::not_equal(Self, Self) -> Bool
+
+pub struct EditTx {
+  fs : &@vfs.Fs
+  root : String
+  limits : WorkspaceLimits
+  staged : Array[StagedEdit]
+}
+pub fn EditTx::commit(Self) -> Unit raise PatchError
+pub fn EditTx::new(&@vfs.Fs, String, limits? : WorkspaceLimits) -> Self
+pub fn EditTx::preview(Self) -> Array[UnifiedDiff]
+pub fn EditTx::rollback(Self) -> Unit
+pub fn EditTx::stage(Self, String, String) -> Unit raise PatchError
+
+pub struct PermissionGate {
+  rules : Array[PermissionRule]
+  remembered : Map[String, PolicyDecision]
+}
+pub fn PermissionGate::add_rule(Self, PermissionRule) -> Unit
+pub fn PermissionGate::evaluate(Self, kind? : @moonacp.ToolKind, path? : String, command? : String) -> PolicyDecision
+pub fn PermissionGate::new(rules? : Array[PermissionRule]) -> Self
+pub fn PermissionGate::remember(Self, String, PolicyDecision) -> Unit
+
+pub(all) struct PermissionRule {
+  kind : @moonacp.ToolKind?
+  path_glob : String?
+  command_prefix : String?
+  decision : PolicyDecision
+}
+
+#derive(Eq)
+pub(all) enum PolicyDecision {
+  AllowOnce
+  AllowSession
+  AskUser
+  DenyAlways
+}
+pub fn PolicyDecision::equal(Self, Self) -> Bool
+pub fn PolicyDecision::join(Self, Self) -> Self
+pub fn PolicyDecision::not_equal(Self, Self) -> Bool
+pub fn PolicyDecision::rank(Self) -> Int32
+
+pub struct StagedEdit {
+  rel_path : String
+  full_path : String
+  baseline_hash : Bytes?
+  baseline_bytes : Bytes?
+  new_text : String
+  new_bytes : Bytes
+}
+
+pub struct TerminalBuffer {
+  limit : Int32
+  mut data : Bytes
+  mut truncated : Bool
+  mut exit_code : Int64?
+  mut signal : String?
+}
+pub fn TerminalBuffer::byte_len(Self) -> Int32
+pub fn TerminalBuffer::finish(Self, exit_code? : Int64, signal? : String) -> Unit
+pub fn TerminalBuffer::is_truncated(Self) -> Bool
+pub fn TerminalBuffer::new(limit? : Int32) -> Self
+pub fn TerminalBuffer::push(Self, BytesView) -> Unit
+pub fn TerminalBuffer::push_text(Self, String) -> Unit
+pub fn TerminalBuffer::snapshot(Self) -> @moonacp.TerminalOutput
+
+#derive(Eq)
+pub(all) struct UnifiedDiff {
+  path : String
+  old_text : String?
+  new_text : String
+  hunks : Array[DiffHunk]
+}
+pub fn UnifiedDiff::equal(Self, Self) -> Bool
+pub fn UnifiedDiff::not_equal(Self, Self) -> Bool
+pub fn UnifiedDiff::render(Self) -> String
+pub fn UnifiedDiff::to_acp_diff(Self) -> @moonacp.ToolCallContent
+
+#derive(Eq)
+pub(all) struct WorkspaceLimits {
+  max_files : Int32
+  max_file_bytes : Int32
+  output_byte_limit : Int32
+}
+pub fn WorkspaceLimits::equal(Self, Self) -> Bool
+pub fn WorkspaceLimits::not_equal(Self, Self) -> Bool
+#callsite(autofill(loc))
+pub fn WorkspaceLimits::resolve(config? : Self, max_files? : Int32, max_file_bytes? : Int32, output_byte_limit? : Int32, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
+
+// Type aliases
+
+// Traits

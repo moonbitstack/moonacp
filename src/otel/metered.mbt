@@ -14,27 +14,40 @@ let turn_description : String = "How long one turn took, from the prompt to its 
 let tool_description : String = "How long the editor took to answer one request from the agent."
 
 ///|
-/// Creates a cumulative duration histogram backed by `moontel/meter`.
+/// Converts an elapsed nanosecond delta to seconds.
+fn elapsed_seconds(started : Int64, ended : Int64) -> Double {
+  let delta = if ended > started { ended - started } else { 0L }
+  delta.to_double() / 1_000_000_000.0
+}
+
+///|
+/// Creates a cumulative duration histogram backed by `@moontel/meter.Meter`.
 fn duration_histogram(
-  exporter : @otlp.MetricsExporter,
+  meter : @meter.Meter,
   name : String,
   description : String,
-) -> (@meter.MeterProvider, @meter.Histogram) {
+) -> @meter.Histogram {
+  meter.histogram(
+    name,
+    description~,
+    unit=seconds_unit,
+    bounds=@meter.default_buckets,
+  ) catch {
+    _ => abort("invalid static GenAI histogram definition")
+  }
+}
+
+///|
+/// Builds a cumulative `@meter.MeterProvider` and scoped `Meter` for an exporter.
+fn meter_for(
+  exporter : @otlp.MetricsExporter,
+) -> (@meter.MeterProvider, @meter.Meter) {
   let provider = @meter.MeterProvider::new(
     sink=exporter,
     now~,
     temporality=@otlp.Temporality::Cumulative,
   )
-  let meter = provider.meter(name="moonbitstack/moonacp/otel")
-  let hist = meter.histogram(
-    name,
-    description~,
-    unit=seconds_unit,
-    bounds=second_bounds,
-  ) catch {
-    _ => abort("invalid static GenAI histogram definition")
-  }
-  (provider, hist)
+  (provider, provider.meter(name="moonbitstack/moonacp/otel"))
 }
 
 // The agent's side: one observation of `gen_ai.invoke_agent.duration` per turn.
@@ -50,9 +63,27 @@ fn duration_histogram(
 /// the world after that turn. A reader keeps the newest one; the counts never reset.
 priv struct Metered {
   inner : &@moonacp.Agent
-  provider : @meter.MeterProvider
+  provider : @meter.MeterProvider?
   turns : @meter.Histogram
   mut agent_name : String
+}
+
+///|
+/// Wraps an agent using a caller-supplied `@moontel/meter.Meter` (D22).
+pub fn metered_with(
+  agent : &@moonacp.Agent,
+  meter : @meter.Meter,
+  options~ : Options = options,
+) -> &@moonacp.Agent {
+  let turns = duration_histogram(
+    meter, @semconv.gen_ai_invoke_agent_duration, turn_description,
+  )
+  Metered::{
+    inner: agent,
+    provider: None,
+    turns,
+    agent_name: options.agent_name,
+  }
 }
 
 ///|
@@ -67,10 +98,16 @@ pub fn metered(
   exporter : @otlp.MetricsExporter,
   options~ : Options = options,
 ) -> &@moonacp.Agent {
-  let (provider, turns) = duration_histogram(
-    exporter, @semconv.gen_ai_invoke_agent_duration, turn_description,
+  let (provider, meter) = meter_for(exporter)
+  let turns = duration_histogram(
+    meter, @semconv.gen_ai_invoke_agent_duration, turn_description,
   )
-  Metered::{ inner: agent, provider, turns, agent_name: options.agent_name, }
+  Metered::{
+    inner: agent,
+    provider: Some(provider),
+    turns,
+    agent_name: options.agent_name,
+  }
 }
 
 ///|
@@ -87,11 +124,13 @@ fn Metered::timed(self : Metered, started : Int64) -> Unit {
     attributes.push((@semconv.gen_ai_agent_name, @trace.Str(self.agent_name)))
   }
   self.turns.record(
-    seconds_between(started, ended),
+    elapsed_seconds(started, ended),
     attributes=@meter.Attributes::new(entries=attributes),
     at=ended,
   )
-  ignore(self.provider.emit(at=ended))
+  if self.provider is Some(provider) {
+    ignore(provider.emit(at=ended))
+  }
 }
 
 ///|
@@ -183,9 +222,22 @@ impl @moonacp.Agent for Metered with fn cancel(self, id) {
 /// A client that records how long each request took to answer and answers everything else itself.
 priv struct MeteredClient {
   inner : &@moonacp.Client
-  provider : @meter.MeterProvider
+  provider : @meter.MeterProvider?
   tools : @meter.Histogram
   settings : Options
+}
+
+///|
+/// Wraps a client using a caller-supplied `@moontel/meter.Meter` (D22).
+pub fn metered_client_with(
+  client : &@moonacp.Client,
+  meter : @meter.Meter,
+  options~ : Options = options,
+) -> &@moonacp.Client {
+  let tools = duration_histogram(
+    meter, @semconv.gen_ai_execute_tool_duration, tool_description,
+  )
+  MeteredClient::{ inner: client, provider: None, tools, settings: options, }
 }
 
 ///|
@@ -197,10 +249,16 @@ pub fn metered_client(
   exporter : @otlp.MetricsExporter,
   options~ : Options = options,
 ) -> &@moonacp.Client {
-  let (provider, tools) = duration_histogram(
-    exporter, @semconv.gen_ai_execute_tool_duration, tool_description,
+  let (provider, meter) = meter_for(exporter)
+  let tools = duration_histogram(
+    meter, @semconv.gen_ai_execute_tool_duration, tool_description,
   )
-  MeteredClient::{ inner: client, provider, tools, settings: options, }
+  MeteredClient::{
+    inner: client,
+    provider: Some(provider),
+    tools,
+    settings: options,
+  }
 }
 
 ///|
@@ -220,11 +278,13 @@ fn MeteredClient::timed(
     )
   }
   self.tools.record(
-    seconds_between(started, ended),
+    elapsed_seconds(started, ended),
     attributes=@meter.Attributes::new(entries=attributes),
     at=ended,
   )
-  ignore(self.provider.emit(at=ended))
+  if self.provider is Some(provider) {
+    ignore(provider.emit(at=ended))
+  }
 }
 
 ///|

@@ -9,8 +9,10 @@ import {
   "moonbitstack/moonacp",
   "moonbitstack/moonasgi",
   "moonbitstack/moonasgi/spec",
+  "moonbitstack/moonhttp/sse",
   "moonbitstack/moonjson",
   "moonbitstack/moonjrpc/peer",
+  "moonbitstack/moonknob",
 }
 
 import {

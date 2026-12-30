@@ -4,15 +4,27 @@ package "moonbitstack/moonacp/laws"
 // Values
 pub fn cancel_idempotent_no_revive(Bool, Bool) -> Bool
 
+pub fn diff_hunk_monotonic_non_overlapping(Int32, Int32, Int32) -> Bool
+
+pub fn edit_tx_rollback_atomic(Int32, Bool) -> Int32
+
+pub fn jail_relative_depth_non_negative(Int32, Bool) -> Int32
+
 pub fn jsonrpc_batch_bound(Int32, Int32) -> Int32
+
+pub fn knob_limits_merge_idempotent(Int32) -> Int32
 
 pub fn pending_reverse_rpc_drain_zero(Int32, Bool) -> Int32
 
 pub fn permission_deny_overrides_allow(Bool, Bool) -> Bool
 
+pub fn permission_gate_lattice_deny_top(Int32, Int32) -> Int32
+
 pub fn prompt_turn_requires_open_session(Bool, Bool, Bool) -> Bool
 
 pub fn session_epoch_strictly_increasing(Int32) -> Int32
+
+pub fn terminal_ring_buffer_bounded(Int32, Int32) -> Int32
 
 // Errors
 

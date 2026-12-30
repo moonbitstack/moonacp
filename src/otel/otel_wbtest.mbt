@@ -433,25 +433,26 @@ test "a histogram counts a value in the bucket its bound closes" {
   let hist = meter.histogram(
     "gen_ai.test.duration",
     unit=seconds_unit,
-    bounds=second_bounds,
+    bounds=@meter.default_buckets,
   )
-  hist.record(0.005, at=1L)
-  hist.record(0.006, at=2L)
-  hist.record(20.0, at=3L)
+  hist.record(0.0, at=1L)
+  hist.record(5.0, at=2L)
+  hist.record(20000.0, at=3L)
   let metrics = provider.collect(at=4L)
   assert_eq(metrics.length(), 1)
   let point = metrics[0].points[0]
   match point.point {
     @otlp.Point::Buckets(counts~, sum~, count~, min~, max~, ..) => {
       assert_eq(count, 3L)
-      assert_eq(sum, 20.011)
-      assert_eq(min, Some(0.005))
-      assert_eq(max, Some(20.0))
-      // Fourteen bounds make fifteen buckets: the last one is everything above the last bound.
-      assert_eq(counts.length(), 15)
+      assert_eq(sum, 20005.0)
+      assert_eq(min, Some(0.0))
+      assert_eq(max, Some(20000.0))
+      // `@meter.default_buckets` defines 15 bounds (16 buckets); overflow lands in the last bucket.
+      let last = @meter.default_buckets.length()
+      assert_eq(counts.length(), last + 1)
       assert_eq(counts[0], 1L)
       assert_eq(counts[1], 1L)
-      assert_eq(counts[14], 1L)
+      assert_eq(counts[last], 1L)
     }
     _ => abort("expected histogram bucket point")
   }

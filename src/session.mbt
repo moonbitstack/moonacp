@@ -160,6 +160,47 @@ pub async fn Session::elicit(
 }
 
 ///|
+/// Asks the user for a typed form answer validated against `schema`.
+pub async fn[T : @json.FromJson] Session::elicit_form(
+  self : Session,
+  message : String,
+  schema : ElicitationSchema,
+  tool_call_id? : String,
+  meta? : Json,
+) -> ElicitOutcome[T] raise Refused {
+  let answer = self.elicit(
+    Elicitation::Form({
+      message,
+      schema,
+      scope: ElicitScope::OfSession(self.id, tool_call_id),
+      meta,
+    }),
+  )
+  answer.decode(schema)
+}
+
+///|
+/// Asks the user to follow an out-of-band URL (for example OAuth or approval flows).
+pub async fn Session::elicit_url(
+  self : Session,
+  message : String,
+  elicitation_id : String,
+  url : String,
+  tool_call_id? : String,
+  meta? : Json,
+) -> Answer raise Refused {
+  self.elicit(
+    Elicitation::Url({
+      message,
+      elicitation_id,
+      url,
+      scope: ElicitScope::OfSession(self.id, tool_call_id),
+      meta,
+    }),
+  )
+}
+
+///|
 /// The tool call an elicitation is tied to, when the ask came from one.
 fn ElicitScope::tool_call_id(self : ElicitScope) -> String? {
   match self {

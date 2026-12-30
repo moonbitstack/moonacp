@@ -25,6 +25,30 @@ pub let limits : Limits = {
 }
 
 ///|
+/// Resolves `Limits` following `@moonknob` precedence (`Preset < Config < Flat`).
+#callsite(autofill(loc))
+pub fn Limits::resolve(
+  config? : Limits,
+  body_bytes? : Int32,
+  backlog? : Int32,
+  keepalive_ms? : Int32,
+  reply_ms? : Int32,
+  wins~ : @moonknob.Wins = @moonknob.Wins::Extra,
+  clash~ : @moonknob.OnClash[Limits] = @moonknob.OnClash::Ignore,
+  loc~ : SourceLoc,
+) -> Limits {
+  let base = config.unwrap_or(limits)
+  let merge = @moonknob.Merge::new(wins)
+  let merged : Limits = {
+    body_bytes: merge.pick("body_bytes", base.body_bytes, body_bytes),
+    backlog: merge.pick("backlog", base.backlog, backlog),
+    keepalive_ms: merge.pick("keepalive_ms", base.keepalive_ms, keepalive_ms),
+    reply_ms: merge.pick("reply_ms", base.reply_ms, reply_ms),
+  }
+  merge.settle(clash, base, merged, "asgi.Limits::resolve", loc~)
+}
+
+///|
 /// Messages a queue holds. A client that stops reading its stream loses the oldest messages rather
 /// than growing the server's memory; the RFD leaves redelivery to v2.
 fn stream_queue(backlog : Int32) -> @aqueue.Queue[String] {

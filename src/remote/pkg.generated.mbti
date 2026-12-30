@@ -7,10 +7,17 @@ import {
   "moonbitlang/core/ref",
   "moonbitstack/moonacp",
   "moonbitstack/moonfetch",
+  "moonbitstack/moonfetch/ws",
+  "moonbitstack/moonknob",
+  "moonbitstack/moonsync",
 }
 
 // Values
+pub let default_config : RemoteConfig
+
 pub fn open(&@moonacp.Client, String, headers? : Array[(String, String)], timeout? : Int32) -> Remote raise @moonacp.Refused
+
+pub async fn open_ws(&@moonacp.Client, String, headers? : Array[(String, String)], config? : RemoteConfig) -> WsRemote raise @moonacp.Refused
 
 pub let stream_ms : Int32
 
@@ -34,6 +41,28 @@ pub struct Remote {
 pub async fn Remote::close(Self) -> Unit
 pub fn Remote::conn(Self) -> @moonacp.Conn
 pub async fn Remote::run(Self) -> Unit
+
+#derive(Eq)
+pub(all) struct RemoteConfig {
+  timeout_ms : Int32
+  queue_cap : Int32
+}
+pub fn RemoteConfig::equal(Self, Self) -> Bool
+pub fn RemoteConfig::not_equal(Self, Self) -> Bool
+#callsite(autofill(loc))
+pub fn RemoteConfig::resolve(config? : Self, timeout_ms? : Int32, queue_cap? : Int32, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
+
+pub struct WsRemote {
+  socket : @ws.WebSocket
+  inbound : @aqueue.Queue[String]
+  mut closed : Bool
+  reader : @ref.Ref[@async.Task[Unit]?]
+  conn : @ref.Ref[@moonacp.Conn?]
+}
+pub async fn WsRemote::close(Self) -> Unit
+pub fn WsRemote::conn(Self) -> @moonacp.Conn
+pub async fn WsRemote::run(Self) -> Unit
+pub impl @moonsync.AsyncClosable for WsRemote
 
 // Type aliases
 

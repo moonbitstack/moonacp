@@ -14,8 +14,17 @@ import {
   "moonbitlang/core/encoding/utf8",
   "moonbitstack/moonacp",
   "moonbitstack/moonfetch",
+  "moonbitstack/moonfetch/ws",
   "moonbitstack/moonjson",
   "moonbitstack/moonhttp/method",
   "moonbitstack/moonhttp/sse",
   "moonbitstack/moonjrpc/peer",
+  "moonbitstack/moonknob",
+  "moonbitstack/moonsync",
 }
+
+warnings = "-29"
+
+options(
+  targets: { "ws.mbt": [ "native", "wasm" ] },
+)

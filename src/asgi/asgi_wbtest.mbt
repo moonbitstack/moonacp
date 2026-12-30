@@ -82,7 +82,7 @@ async fn frame(side : Side) -> String {
       abort("stream closed")
     }
     text = text + @utf8.decode_lossy(body)
-    if text.contains("\r\n\r\n") {
+    if text.contains("\r\n\r\n") || text.contains("\n\n") {
       return text
     }
   }
@@ -95,6 +95,7 @@ fn payload(frame : String) -> String {
   frame
   .replace_all(old="data: ", new="")
   .replace_all(old="\r\n\r\n", new="")
+  .replace_all(old="\n\n", new="")
   .trim()
   .to_owned()
 }

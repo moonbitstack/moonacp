@@ -4,6 +4,7 @@ package "moonbitstack/moonacp/asgi"
 import {
   "moonbitstack/moonacp",
   "moonbitstack/moonasgi/spec",
+  "moonbitstack/moonknob",
 }
 
 // Values
@@ -23,6 +24,8 @@ pub(all) struct Limits {
 }
 pub fn Limits::equal(Self, Self) -> Bool
 pub fn Limits::not_equal(Self, Self) -> Bool
+#callsite(autofill(loc))
+pub fn Limits::resolve(config? : Self, body_bytes? : Int32, backlog? : Int32, keepalive_ms? : Int32, reply_ms? : Int32, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
 
 // Type aliases
 

@@ -111,3 +111,30 @@ pub fn failure_of(error : Error) -> @moonjrpc.Failure {
 pub fn refused_of(failure : @moonjrpc.Failure) -> Refused {
   Refused(code=failure.code, message=failure.message, data=failure.data)
 }
+
+///|
+/// Classifies protocol errors into `Refused`, `Exceeded`, or `Broken` for `@moonward`.
+pub fn Refused::error_class(self : Refused) -> @moonward.ErrorClass {
+  match self {
+    Unsupported(_) | Malformed(_) => @moonward.ErrorClass::Refused
+    Closed(_) => @moonward.ErrorClass::Broken
+    Refused(code~, ..) =>
+      if code == 413 || code == -32001 || code == -32003 {
+        @moonward.ErrorClass::Exceeded
+      } else if code == invalid_request ||
+        code == method_not_found ||
+        code == invalid_params ||
+        code == request_cancelled ||
+        code == authentication_required ||
+        code == resource_not_found {
+        @moonward.ErrorClass::Refused
+      } else {
+        @moonward.ErrorClass::Broken
+      }
+  }
+}
+
+///|
+pub impl @moonward.ErrorClassified for Refused with fn error_class(self) {
+  self.error_class()
+}

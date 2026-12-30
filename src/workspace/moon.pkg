@@ -1,0 +1,9 @@
+// Workspace file edit transactions, Unified Diff, terminal ring buffer, and HITL permission gate.
+import {
+  "moonbitlang/core/encoding/utf8",
+  "moonbitstack/moonacp",
+  "moonbitstack/mooncrypt/hash/sha2",
+  "moonbitstack/moonglob",
+  "moonbitstack/moonknob",
+  "moonbitstack/moonnet/vfs",
+}
